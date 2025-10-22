@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mental Impact Sentiment Analysis</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3616/3616215.png" type="image/png">
+  <style>
+    body {
+      background: linear-gradient(135deg, #eaf4f9, #f9f5fa);
+      font-family: "Roboto", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      color: #4a4a73;
+      margin-bottom: 20px;
+    }
+    form {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    input[type="file"] {
+      padding: 10px;
+      border: 1px solid #d1d9e6;
+      border-radius: 8px;
+      margin-right: 10px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: linear-gradient(135deg, #84a9ff, #7dd3fc);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+    }
+    #message {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1rem;
+      color: #505050;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-header .label {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #3b4a72;
+    }
+    .card-header .score {
+      font-size: 1rem;
+      color: #6e7eb7;
+    }
+    .quote {
+      font-style: italic;
+      margin-bottom: 15px;
+      color: #707070;
+      text-align: justify;
+    }
+    .progress-bar {
+      background: #f2f5fa;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 20px;
+      position: relative;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.5s ease;
+      background: linear-gradient(135deg, #7dd3fc, #63a4ff);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mental Impact Sentiment Analyzer</h1>
+    <form id="upload-form">
+      <input type="file" id="file-input" name="file" accept=".csv" required />
+      <button type="submit">Upload CSV</button>
+    </form>
+    <div id="message"></div>
+    <div class="grid" id="bar-chart"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('upload-form');
+    const fileInput = document.getElementById('file-input');
+    const messageDiv = document.getElementById('message');
+    const barChartDiv = document.getElementById('bar-chart');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      messageDiv.textContent = 'Uploading...';
+      barChartDiv.innerHTML = ''; // Clear previous chart
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const response = await fetch('http://127.0.0.1:5000/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          messageDiv.textContent = `File processed successfully: ${data.filename}`;
+          renderBarChart(data.counts);
+        } else {
+          const err = await response.json();
+          messageDiv.textContent = `Upload failed: ${err.error}`;
+        }
+      } catch (err) {
+        messageDiv.textContent = 'Error uploading file.';
+      }
+    });
+
+    function renderBarChart(counts) {
+      for (const [label, score] of Object.entries(counts)) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const cardHeader = document.createElement('div');
+        cardHeader.className = 'card-header';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'label';
+        labelSpan.textContent = label;
+
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'score';
+        scoreSpan.textContent = score;
+
+        cardHeader.appendChild(labelSpan);
+        cardHeader.appendChild(scoreSpan);
+
+        const quoteDiv = document.createElement('div');
+        quoteDiv.className = 'quote';
+        quoteDiv.textContent = `"${label} appears ${score} times."`;
+
+        const progressBar = document.createElement('div');
+        progressBar.className = 'progress-bar';
+
+        const progressBarFill = document.createElement('div');
+        progressBarFill.className = 'progress-bar-fill';
+        progressBarFill.style.width = `${(score / Math.max(...Object.values(counts))) * 100}%`;
+
+        progressBar.appendChild(progressBarFill);
+
+        card.appendChild(cardHeader);
+        card.appendChild(quoteDiv);
+        card.appendChild(progressBar);
+
+        barChartDiv.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>
